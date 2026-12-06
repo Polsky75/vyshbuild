@@ -1,0 +1,60 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: store
+    command: ["-addr", ":8081", "-data", "/data"]
+    volumes:
+      - store-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  analyze:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: analyze
+    command: ["-addr", ":8082", "-store-url", "http://store:8081"]
+    depends_on:
+      store:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: gateway
+    command:
+      - "-addr"
+      - ":8080"
+      - "-store-url"
+      - "http://store:8081"
+      - "-analyze-url"
+      - "http://analyze:8082"
+    ports:
+      - "8080:8080"
+    depends_on:
+      store:
+        condition: service_healthy
+      analyze:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  store-data:

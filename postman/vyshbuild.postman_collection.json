@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "ВышBuild API",
+    "description": "Сдача работы, чтение отчёта и скачивание артефакта через API Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "submissionId",
+      "value": ""
+    },
+    {
+      "key": "reportId",
+      "value": ""
+    },
+    {
+      "key": "fileId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Проверка живости",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/healthz",
+          "host": ["{{baseUrl}}"],
+          "path": ["healthz"]
+        }
+      }
+    },
+    {
+      "name": "Сдать работу",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {"key": "student", "value": "ivanov", "type": "text"},
+            {"key": "assignment_id", "value": "hw-1", "type": "text"},
+            {"key": "file", "type": "file", "src": "main.go"}
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/submissions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "submissions"]
+        }
+      }
+    },
+    {
+      "name": "Прочитать сдачу",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/submissions/{{submissionId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "submissions", "{{submissionId}}"]
+        }
+      }
+    },
+    {
+      "name": "Прочитать отчёт",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reports", "{{reportId}}"]
+        }
+      }
+    },
+    {
+      "name": "Скачать артефакт",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/files/{{fileId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "files", "{{fileId}}"]
+        }
+      }
+    }
+  ]
+}
