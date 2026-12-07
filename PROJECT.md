@@ -63,6 +63,7 @@ internal/
   gateway/    сценарий сдачи и HTTP шлюза
   clients/    HTTP-клиенты к store и analyze
   upstream/   общие ошибки взаимодействия сервисов
+  id/         генератор номеров объектов
 deploy/       Dockerfile для трёх сервисов
 postman/      коллекция запросов
 docs/         архитектура, API, правила проверки, задание

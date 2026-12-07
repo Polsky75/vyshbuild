@@ -26,7 +26,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /builds", s.handleBuild)
 	mux.HandleFunc("GET /builds", s.handleList)
 	mux.HandleFunc("GET /builds/{id}", s.handleReport)
-	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /healthz", httpx.Health)
 	return mux
 }
 
@@ -81,8 +81,4 @@ func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, report)
-}
-
-func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

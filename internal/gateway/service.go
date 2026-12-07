@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Polsky75/vyshbuild/internal/id"
 	"github.com/Polsky75/vyshbuild/internal/model"
 )
 
@@ -72,7 +73,7 @@ func NewService(store ArtifactStore, builder Builder, registry Registry, limit i
 		registry: registry,
 		limit:    limit,
 		now:      time.Now,
-		ids:      newID,
+		ids:      id.New,
 	}
 }
 
@@ -163,6 +164,9 @@ func (s *Service) AssignmentReports(ctx context.Context, assignmentID string) (A
 	reports, err := s.builder.ReportsByAssignment(ctx, assignmentID)
 	if err != nil {
 		return AssignmentSummary{}, err
+	}
+	if reports == nil {
+		reports = []model.BuildReport{}
 	}
 
 	summary := AssignmentSummary{AssignmentID: assignmentID, Reports: reports}

@@ -37,7 +37,7 @@ func newServer(t *testing.T, limit int64) *httptest.Server {
 		t.Fatalf("NewLocalRepository: %v", err)
 	}
 	service := files.NewService(repository, limit)
-	server := httptest.NewServer(files.NewServer(service, repository).Handler())
+	server := httptest.NewServer(files.NewServer(service).Handler())
 	t.Cleanup(server.Close)
 	return server
 }

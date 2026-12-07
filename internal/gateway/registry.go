@@ -10,9 +10,8 @@ import (
 //
 // Интерфейс Registry оставляет место для базы данных: шлюз её не заметит.
 type MemorySubmissions struct {
-	mu    sync.RWMutex
-	byID  map[string]model.Submission
-	order []string
+	mu   sync.RWMutex
+	byID map[string]model.Submission
 }
 
 // NewMemorySubmissions создаёт пустое хранилище сдач.
@@ -24,9 +23,6 @@ func NewMemorySubmissions() *MemorySubmissions {
 func (m *MemorySubmissions) Save(submission model.Submission) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, exists := m.byID[submission.ID]; !exists {
-		m.order = append(m.order, submission.ID)
-	}
 	m.byID[submission.ID] = submission
 	return nil
 }

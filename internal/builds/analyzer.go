@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Polsky75/vyshbuild/internal/id"
 	"github.com/Polsky75/vyshbuild/internal/model"
 )
 
@@ -53,7 +54,7 @@ func NewAnalyzer(source FileSource, reports ReportRepository, rules []Rule, limi
 		rules:   rules,
 		limit:   limit,
 		now:     time.Now,
-		ids:     newID,
+		ids:     id.New,
 	}
 }
 
@@ -126,15 +127,19 @@ func (a *Analyzer) Reports(assignmentID string) []model.BuildReport {
 
 // validate проверяет обязательные поля запроса.
 func validate(request model.BuildRequest) error {
-	missing := make([]string, 0, 4)
-	for field, value := range map[string]string{
-		"submission_id": request.SubmissionID,
-		"assignment_id": request.AssignmentID,
-		"student":       request.Student,
-		"file_id":       request.FileID,
-	} {
-		if strings.TrimSpace(value) == "" {
-			missing = append(missing, field)
+	fields := []struct {
+		name  string
+		value string
+	}{
+		{"submission_id", request.SubmissionID},
+		{"assignment_id", request.AssignmentID},
+		{"student", request.Student},
+		{"file_id", request.FileID},
+	}
+	missing := make([]string, 0, len(fields))
+	for _, field := range fields {
+		if strings.TrimSpace(field.value) == "" {
+			missing = append(missing, field.name)
 		}
 	}
 	if len(missing) > 0 {

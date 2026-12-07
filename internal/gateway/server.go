@@ -29,16 +29,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/reports/{id}", s.handleReport)
 	mux.HandleFunc("GET /api/assignments/{id}/reports", s.handleAssignmentReports)
 	mux.HandleFunc("GET /api/files/{id}", s.handleFile)
-	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /healthz", httpx.Health)
 	return mux
 }
 
 // handleSubmit принимает сдачу: метаданные и файл.
 func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	limit := s.service.Limit()
-	overhead := int64(1 << 20)
-	r.Body = http.MaxBytesReader(w, r.Body, limit+overhead)
-	if err := r.ParseMultipartForm(limit + overhead); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, limit+httpx.MultipartOverhead)
+	if err := r.ParseMultipartForm(limit + httpx.MultipartOverhead); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "не удалось разобрать форму: "+err.Error())
 		return
 	}
@@ -163,9 +162,4 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 	if _, err := io.Copy(w, content); err != nil {
 		return
 	}
-}
-
-// handleHealth отвечает на проверку живости.
-func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

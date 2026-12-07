@@ -222,3 +222,15 @@ func TestAssignmentReportsPropagatesAnalysisError(t *testing.T) {
 		t.Errorf("ошибка = %v, ожидался upstream.ErrUnavailable", err)
 	}
 }
+
+func TestAssignmentReportsNormalizesNilList(t *testing.T) {
+	service := newService(&fakeStore{}, &fakeBuilder{})
+
+	summary, err := service.AssignmentReports(context.Background(), "hw-1")
+	if err != nil {
+		t.Fatalf("AssignmentReports: %v", err)
+	}
+	if summary.Reports == nil {
+		t.Error("Reports = nil, ожидался пустой срез")
+	}
+}

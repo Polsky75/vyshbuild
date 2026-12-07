@@ -3,11 +3,13 @@ package httpx
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 )
+
+// MultipartOverhead — запас на границы multipart-формы поверх лимита файла.
+const MultipartOverhead int64 = 1 << 20
 
 // WriteJSON отправляет значение в ответ как JSON.
 func WriteJSON(w http.ResponseWriter, status int, value any) {
@@ -35,5 +37,7 @@ func ReadJSON(r *http.Request, value any, limit int64) error {
 	return nil
 }
 
-// ErrTooLarge — тело запроса больше разрешённого размера.
-var ErrTooLarge = errors.New("тело запроса слишком большое")
+// Health отвечает на проверку живости сервиса.
+func Health(w http.ResponseWriter, r *http.Request) {
+	WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}

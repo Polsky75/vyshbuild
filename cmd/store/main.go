@@ -28,7 +28,7 @@ func main() {
 	}
 
 	service := files.NewService(repository, *limitMB<<20)
-	handler := files.NewServer(service, repository).Handler()
+	handler := files.NewServer(service).Handler()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

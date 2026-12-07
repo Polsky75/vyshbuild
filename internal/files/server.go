@@ -7,17 +7,17 @@ import (
 	"net/http"
 
 	"github.com/Polsky75/vyshbuild/internal/httpx"
+	"github.com/Polsky75/vyshbuild/internal/model"
 )
 
 // Server — HTTP-интерфейс сервиса хранения.
 type Server struct {
 	service *Service
-	repo    Repository
 }
 
 // NewServer создаёт HTTP-сервер хранения.
-func NewServer(service *Service, repo Repository) *Server {
-	return &Server{service: service, repo: repo}
+func NewServer(service *Service) *Server {
+	return &Server{service: service}
 }
 
 // Handler возвращает маршруты сервиса.
@@ -26,15 +26,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /files", s.handleUpload)
 	mux.HandleFunc("GET /files/{id}", s.handleDownload)
 	mux.HandleFunc("GET /files/{id}/meta", s.handleMeta)
-	mux.HandleFunc("GET /healthz", handleHealth)
+	mux.HandleFunc("GET /healthz", httpx.Health)
 	return mux
 }
 
 // handleUpload принимает файл в поле file и сохраняет его.
 func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
-	overhead := int64(1 << 20)
-	r.Body = http.MaxBytesReader(w, r.Body, s.service.Limit()+overhead)
-	if err := r.ParseMultipartForm(s.service.Limit() + overhead); err != nil {
+	limit := s.service.Limit()
+	r.Body = http.MaxBytesReader(w, r.Body, limit+httpx.MultipartOverhead)
+	if err := r.ParseMultipartForm(limit + httpx.MultipartOverhead); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "не удалось разобрать форму: "+err.Error())
 		return
 	}
@@ -69,13 +69,8 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 
 // handleDownload отдаёт содержимое артефакта.
 func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
-	artifact, content, err := s.repo.Open(r.Context(), r.PathValue("id"))
-	if errors.Is(err, ErrNotFound) {
-		httpx.WriteError(w, http.StatusNotFound, "артефакт не найден")
-		return
-	}
-	if err != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "не удалось открыть артефакт")
+	artifact, content, ok := s.open(w, r)
+	if !ok {
 		return
 	}
 	defer content.Close()
@@ -95,13 +90,8 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 
 // handleMeta отдаёт метаданные артефакта.
 func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {
-	artifact, content, err := s.repo.Open(r.Context(), r.PathValue("id"))
-	if errors.Is(err, ErrNotFound) {
-		httpx.WriteError(w, http.StatusNotFound, "артефакт не найден")
-		return
-	}
-	if err != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "не удалось открыть артефакт")
+	artifact, content, ok := s.open(w, r)
+	if !ok {
 		return
 	}
 	content.Close()
@@ -109,7 +99,16 @@ func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, artifact)
 }
 
-// handleHealth отвечает на проверку живости.
-func handleHealth(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+// open находит артефакт и пишет ошибку, если его нет.
+func (s *Server) open(w http.ResponseWriter, r *http.Request) (model.Artifact, io.ReadCloser, bool) {
+	artifact, content, err := s.service.Open(r.Context(), r.PathValue("id"))
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "артефакт не найден")
+	case err != nil:
+		httpx.WriteError(w, http.StatusInternalServerError, "не удалось открыть артефакт")
+	default:
+		return artifact, content, true
+	}
+	return model.Artifact{}, nil, false
 }

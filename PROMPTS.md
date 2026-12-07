@@ -31,3 +31,9 @@
 > Я прописал возможность получать отчёты по заданию. Покрой её тестами
 
 **Сделано:** аналитика по заданию покрыта тестами: `internal/builds/reports_test.go` (фильтр по заданию и порядок создания), `internal/builds/server_test.go` (`GET /builds`: 200, 400 без параметра, пустой `[]`, обрезка пробелов), `internal/clients/analyze_test.go` (декодирование списка, экранирование `assignment_id`, ответы 503/404, битый JSON), `internal/gateway/service_test.go` (счётчики, пустой список, ошибка анализа), `internal/gateway/server_test.go` (200 и 503), `internal/gateway/e2e_test.go` (две сдачи → сводка `2/1/1`, неизвестное задание → `[]`). Заодно `fakeBuilder` дополнен методом `ReportsByAssignment`, исправлен комментарий обработчика. `go test ./...` и `go test -race` зелёные, `gofmt` и `go vet` чистые.
+
+## 2026-12-07 18:54 — Сверь код с принципами SOLID. Проверь его на лишние конструкции. Ис…
+
+> Сверь код с принципами SOLID. Проверь его на лишние конструкции. Исправь обнаруженные дефекты
+
+**Сделано:** код сверен с SOLID и вычищен. Удалены мёртвые `Service.findByID` и `httpx.ErrTooLarge`, неиспользуемое поле `order` в реестре сдач. Генератор номеров вынесен в `internal/id` вместо трёх копий. `Store.Fetch/Open/meta` сведены к общему `get`. `files.Server` зависит только от `Service` (добавлен `Service.Open`), скачивание и метаданные используют общий `open`. `handleHealth` заменён на `httpx.Health`, запас multipart — на `httpx.MultipartOverhead`. Валидация запроса на анализ стала детерминированной, шлюз нормализует `nil`-список отчётов в `[]`. `gofmt`, `go vet`, `go test ./...` и `go test -race` зелёные, покрытие `internal/` — 76.5 %.

@@ -75,18 +75,11 @@ func (s *Store) Fetch(ctx context.Context, id string) (model.Artifact, []byte, e
 		return model.Artifact{}, nil, err
 	}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, s.baseURL+"/files/"+id, nil)
+	response, err := s.get(ctx, "/files/"+id)
 	if err != nil {
-		return model.Artifact{}, nil, fmt.Errorf("создать запрос: %w", err)
-	}
-	response, err := s.client.Do(request)
-	if err != nil {
-		return model.Artifact{}, nil, fmt.Errorf("%w: хранение: %v", upstream.ErrUnavailable, err)
+		return model.Artifact{}, nil, err
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return model.Artifact{}, nil, responseError("хранение", response)
-	}
 
 	content, err := io.ReadAll(response.Body)
 	if err != nil {
@@ -102,41 +95,45 @@ func (s *Store) Open(ctx context.Context, id string) (model.Artifact, io.ReadClo
 		return model.Artifact{}, nil, err
 	}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, s.baseURL+"/files/"+id, nil)
+	response, err := s.get(ctx, "/files/"+id)
 	if err != nil {
-		return model.Artifact{}, nil, fmt.Errorf("создать запрос: %w", err)
-	}
-	response, err := s.client.Do(request)
-	if err != nil {
-		return model.Artifact{}, nil, fmt.Errorf("%w: хранение: %v", upstream.ErrUnavailable, err)
-	}
-	if response.StatusCode != http.StatusOK {
-		defer response.Body.Close()
-		return model.Artifact{}, nil, responseError("хранение", response)
+		return model.Artifact{}, nil, err
 	}
 	return artifact, response.Body, nil
 }
 
 // meta получает метаданные артефакта.
 func (s *Store) meta(ctx context.Context, id string) (model.Artifact, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, s.baseURL+"/files/"+id+"/meta", nil)
+	response, err := s.get(ctx, "/files/"+id+"/meta")
 	if err != nil {
-		return model.Artifact{}, fmt.Errorf("создать запрос: %w", err)
-	}
-	response, err := s.client.Do(request)
-	if err != nil {
-		return model.Artifact{}, fmt.Errorf("%w: хранение: %v", upstream.ErrUnavailable, err)
+		return model.Artifact{}, err
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return model.Artifact{}, responseError("хранение", response)
-	}
 
 	var artifact model.Artifact
 	if err := json.NewDecoder(response.Body).Decode(&artifact); err != nil {
 		return model.Artifact{}, fmt.Errorf("%w: хранение вернуло не JSON", upstream.ErrUnavailable)
 	}
 	return artifact, nil
+}
+
+// get выполняет GET и проверяет код ответа.
+//
+// На ошибке тело закрывается здесь же: вызывающий получает только успешный ответ.
+func (s *Store) get(ctx context.Context, path string) (*http.Response, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, s.baseURL+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("создать запрос: %w", err)
+	}
+	response, err := s.client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("%w: хранение: %v", upstream.ErrUnavailable, err)
+	}
+	if response.StatusCode != http.StatusOK {
+		defer response.Body.Close()
+		return nil, responseError("хранение", response)
+	}
+	return response, nil
 }
 
 // responseError превращает ответ сервиса в ошибку с понятным текстом.

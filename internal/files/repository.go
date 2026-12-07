@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/Polsky75/vyshbuild/internal/id"
 	"github.com/Polsky75/vyshbuild/internal/model"
 )
 
@@ -140,7 +141,7 @@ func NewService(repo Repository, limit int64) *Service {
 		repo:  repo,
 		limit: limit,
 		now:   time.Now,
-		ids:   newID,
+		ids:   id.New,
 	}
 }
 
@@ -176,7 +177,8 @@ func (s *Service) Save(ctx context.Context, name string, content io.Reader, cont
 	return artifact, nil
 }
 
-func (s *Service) findByID(ctx context.Context, id string) (model.Artifact, io.ReadCloser, error) {
+// Open возвращает метаданные и содержимое артефакта.
+func (s *Service) Open(ctx context.Context, id string) (model.Artifact, io.ReadCloser, error) {
 	return s.repo.Open(ctx, id)
 }
 

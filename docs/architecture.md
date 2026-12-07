@@ -56,7 +56,7 @@
 | SRP | `files` хранит файлы, `builds` проверяет, `gateway` оркестрирует, `httpx` отвечает за JSON и запуск сервера |
 | OCP | Новое правило — новый тип `builds.Rule`. Новое хранилище — реализация `files.Repository` |
 | LSP | Правила и хранилища взаимозаменяемы: сервис работает с интерфейсами, а не с конкретными типами |
-| ISP | Маленькие интерфейсы: `FileSource` (1 метод), `ReportRepository` (2), `ArtifactStore` (2), `Builder` (2), `Registry` (2) |
+| ISP | Маленькие интерфейсы: `FileSource` (1 метод), `Repository` (2), `ReportRepository` (3), `ArtifactStore` (2), `Builder` (3), `Registry` (2) |
 | DIP | `analyze` зависит от `builds.FileSource`, `gateway` — от `ArtifactStore` и `Builder`. HTTP-клиенты живут в `internal/clients` и подключаются в `cmd` |
 
 ## Пакеты
@@ -69,6 +69,7 @@ internal/builds    правила проверки, анализатор, отч
 internal/gateway   оркестрация сценария и HTTP шлюза
 internal/clients   HTTP-клиенты к store и analyze
 internal/upstream  общие ошибки взаимодействия сервисов
+internal/id        генератор номеров объектов
 cmd/store, cmd/analyze, cmd/gateway   точки сборки
 ```
 
