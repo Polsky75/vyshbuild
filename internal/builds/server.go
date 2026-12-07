@@ -3,6 +3,7 @@ package builds
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/Polsky75/vyshbuild/internal/httpx"
 	"github.com/Polsky75/vyshbuild/internal/model"
@@ -23,6 +24,7 @@ func NewServer(analyzer *Analyzer) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /builds", s.handleBuild)
+	mux.HandleFunc("GET /builds", s.handleList)
 	mux.HandleFunc("GET /builds/{id}", s.handleReport)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	return mux
@@ -53,6 +55,18 @@ func (s *Server) handleBuild(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusCreated, report)
+}
+
+// handleList отдаёт сохранённые отчёты по задаче.
+func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
+	assignmentID := strings.TrimSpace(r.URL.Query().Get("assignment_id"))
+	if assignmentID == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "укажите assignment_id")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"reports": s.analyzer.Reports(assignmentID),
+	})
 }
 
 // handleReport отдаёт сохранённый отчёт.

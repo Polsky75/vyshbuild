@@ -26,6 +26,15 @@ var (
 	ErrAnalysisFailed = errors.New("проверка не выполнена")
 )
 
+// AssignmentSummary — структура сводки по заданию.
+type AssignmentSummary struct {
+	AssignmentID string              `json:"assignment_id"`
+	Total        int                 `json:"total"`
+	Passed       int                 `json:"passed"`
+	Failed       int                 `json:"failed"`
+	Reports      []model.BuildReport `json:"reports"`
+}
+
 // ArtifactStore — сервис хранения файлов.
 type ArtifactStore interface {
 	Save(ctx context.Context, name string, content []byte) (model.Artifact, error)
@@ -36,6 +45,7 @@ type ArtifactStore interface {
 type Builder interface {
 	Build(ctx context.Context, request model.BuildRequest) (model.BuildReport, error)
 	Report(ctx context.Context, id string) (model.BuildReport, error)
+	ReportsByAssignment(ctx context.Context, assignmentID string) ([]model.BuildReport, error)
 }
 
 // Registry хранит факты сдачи.
@@ -141,6 +151,30 @@ func (s *Service) Submission(id string) (model.Submission, error) {
 		return model.Submission{}, ErrSubmissionNotFound
 	}
 	return submission, nil
+}
+
+// AssignmentReports собирает сводку по заданию.
+func (s *Service) AssignmentReports(ctx context.Context, assignmentID string) (AssignmentSummary, error) {
+	assignmentID = strings.TrimSpace(assignmentID)
+	if assignmentID == "" {
+		return AssignmentSummary{}, fmt.Errorf("%w: укажите номер задания", ErrInvalidRequest)
+	}
+
+	reports, err := s.builder.ReportsByAssignment(ctx, assignmentID)
+	if err != nil {
+		return AssignmentSummary{}, err
+	}
+
+	summary := AssignmentSummary{AssignmentID: assignmentID, Reports: reports}
+	for _, report := range reports {
+		summary.Total++
+		if report.Status == model.BuildPassed {
+			summary.Passed++
+			continue
+		}
+		summary.Failed++
+	}
+	return summary, nil
 }
 
 // Report запрашивает отчёт у сервиса анализа.

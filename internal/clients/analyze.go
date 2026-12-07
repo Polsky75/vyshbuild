@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -83,4 +84,32 @@ func (a *Analyze) Report(ctx context.Context, id string) (model.BuildReport, err
 		return model.BuildReport{}, fmt.Errorf("%w: анализ вернул не JSON", upstream.ErrUnavailable)
 	}
 	return report, nil
+}
+
+// ReportsByAssignment запрашивает сохранённые отчёты по заданию.
+func (a *Analyze) ReportsByAssignment(ctx context.Context, assignmentID string) ([]model.BuildReport, error) {
+	query := url.Values{"assignment_id": {assignmentID}}.Encode()
+	request, err := http.NewRequestWithContext(
+		ctx, http.MethodGet, a.baseURL+"/builds?"+query, nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("создать запрос: %w", err)
+	}
+
+	response, err := a.client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("%w: анализ: %v", upstream.ErrUnavailable, err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, responseError("анализ", response)
+	}
+
+	var payload struct {
+		Reports []model.BuildReport `json:"reports"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("%w: анализ вернул не JSON", upstream.ErrUnavailable)
+	}
+	return payload.Reports, nil
 }

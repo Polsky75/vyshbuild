@@ -194,3 +194,72 @@ func TestGatewayHealth(t *testing.T) {
 		t.Errorf("статус = %d, ожидался 200", response.StatusCode)
 	}
 }
+
+// submitStatus отправляет сдачу и возвращает код ответа.
+func submitStatus(t *testing.T, stack *testStack, student, assignment, name string, content []byte) int {
+	t.Helper()
+	body, contentType := submitForm(t, student, assignment, name, content)
+	response, err := http.Post(stack.gateway.URL+"/api/submissions", contentType, body)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	defer response.Body.Close()
+	return response.StatusCode
+}
+
+func TestEndToEndAssignmentReports(t *testing.T) {
+	stack := newStack(t, "")
+
+	if status := submitStatus(t, stack, "ivanov", "hw-1", "main.go", []byte("package main\n\nfunc main() {}\n")); status != http.StatusCreated {
+		t.Fatalf("первая сдача: статус %d", status)
+	}
+	if status := submitStatus(t, stack, "petrov", "hw-1", "README.md", []byte("# работа\n")); status != http.StatusCreated {
+		t.Fatalf("вторая сдача: статус %d", status)
+	}
+
+	response, err := http.Get(stack.gateway.URL + "/api/assignments/hw-1/reports")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("статус = %d, ожидался 200", response.StatusCode)
+	}
+
+	var summary struct {
+		AssignmentID string              `json:"assignment_id"`
+		Total        int                 `json:"total"`
+		Passed       int                 `json:"passed"`
+		Failed       int                 `json:"failed"`
+		Reports      []model.BuildReport `json:"reports"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&summary); err != nil {
+		t.Fatalf("разобрать сводку: %v", err)
+	}
+	if summary.AssignmentID != "hw-1" {
+		t.Errorf("assignment_id = %q", summary.AssignmentID)
+	}
+	if summary.Total != 2 || summary.Passed != 1 || summary.Failed != 1 {
+		t.Errorf("сводка = %+v, ожидалось total=2 passed=1 failed=1", summary)
+	}
+	if len(summary.Reports) != 2 {
+		t.Errorf("отчётов %d, ожидалось 2", len(summary.Reports))
+	}
+
+	empty, err := http.Get(stack.gateway.URL + "/api/assignments/hw-99/reports")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	defer empty.Body.Close()
+
+	var payload map[string]json.RawMessage
+	if err := json.NewDecoder(empty.Body).Decode(&payload); err != nil {
+		t.Fatalf("разобрать пустую сводку: %v", err)
+	}
+	if string(payload["reports"]) != "[]" {
+		t.Errorf("reports = %s, ожидался пустой массив", payload["reports"])
+	}
+	if string(payload["total"]) != "0" {
+		t.Errorf("total = %s, ожидался 0", payload["total"])
+	}
+}

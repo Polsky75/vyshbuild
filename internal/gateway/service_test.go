@@ -39,8 +39,9 @@ func (f *fakeStore) Open(ctx context.Context, id string) (model.Artifact, io.Rea
 
 // fakeBuilder подменяет сервис анализа.
 type fakeBuilder struct {
-	report model.BuildReport
-	err    error
+	report     model.BuildReport
+	assignment []model.BuildReport
+	err        error
 }
 
 func (f *fakeBuilder) Build(ctx context.Context, request model.BuildRequest) (model.BuildReport, error) {
@@ -57,6 +58,13 @@ func (f *fakeBuilder) Report(ctx context.Context, id string) (model.BuildReport,
 		return model.BuildReport{}, f.err
 	}
 	return f.report, nil
+}
+
+func (f *fakeBuilder) ReportsByAssignment(ctx context.Context, assignmentID string) ([]model.BuildReport, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.assignment, nil
 }
 
 func newService(store gateway.ArtifactStore, builder gateway.Builder) *gateway.Service {
@@ -157,5 +165,60 @@ func TestSubmitValidatesInput(t *testing.T) {
 		if !errors.Is(err, test.want) {
 			t.Errorf("%s: ошибка = %v, ожидался %v", test.name, err, test.want)
 		}
+	}
+}
+
+func TestAssignmentReportsCounts(t *testing.T) {
+	builder := &fakeBuilder{assignment: []model.BuildReport{
+		{ID: "r1", AssignmentID: "hw-1", Status: model.BuildPassed},
+		{ID: "r2", AssignmentID: "hw-1", Status: model.BuildFailed},
+		{ID: "r3", AssignmentID: "hw-1", Status: model.BuildPassed},
+	}}
+	service := newService(&fakeStore{}, builder)
+
+	summary, err := service.AssignmentReports(context.Background(), " hw-1 ")
+	if err != nil {
+		t.Fatalf("AssignmentReports: %v", err)
+	}
+	if summary.AssignmentID != "hw-1" {
+		t.Errorf("AssignmentID = %q, ожидался hw-1", summary.AssignmentID)
+	}
+	if summary.Total != 3 || summary.Passed != 2 || summary.Failed != 1 {
+		t.Errorf("сводка = %+v, ожидалось total=3 passed=2 failed=1", summary)
+	}
+	if len(summary.Reports) != 3 {
+		t.Errorf("отчётов %d, ожидалось 3", len(summary.Reports))
+	}
+}
+
+func TestAssignmentReportsEmptyList(t *testing.T) {
+	service := newService(&fakeStore{}, &fakeBuilder{assignment: []model.BuildReport{}})
+
+	summary, err := service.AssignmentReports(context.Background(), "hw-99")
+	if err != nil {
+		t.Fatalf("AssignmentReports: %v", err)
+	}
+	if summary.Total != 0 || summary.Passed != 0 || summary.Failed != 0 {
+		t.Errorf("сводка = %+v, ожидались нули", summary)
+	}
+	if summary.Reports == nil {
+		t.Error("Reports = nil, ожидался пустой срез")
+	}
+}
+
+func TestAssignmentReportsRejectsEmptyID(t *testing.T) {
+	service := newService(&fakeStore{}, &fakeBuilder{})
+
+	if _, err := service.AssignmentReports(context.Background(), "   "); !errors.Is(err, gateway.ErrInvalidRequest) {
+		t.Errorf("ошибка = %v, ожидался ErrInvalidRequest", err)
+	}
+}
+
+func TestAssignmentReportsPropagatesAnalysisError(t *testing.T) {
+	service := newService(&fakeStore{}, &fakeBuilder{err: upstream.ErrUnavailable})
+
+	_, err := service.AssignmentReports(context.Background(), "hw-1")
+	if !errors.Is(err, upstream.ErrUnavailable) {
+		t.Errorf("ошибка = %v, ожидался upstream.ErrUnavailable", err)
 	}
 }

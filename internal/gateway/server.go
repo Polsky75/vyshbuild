@@ -27,6 +27,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/submissions", s.handleSubmit)
 	mux.HandleFunc("GET /api/submissions/{id}", s.handleSubmission)
 	mux.HandleFunc("GET /api/reports/{id}", s.handleReport)
+	mux.HandleFunc("GET /api/assignments/{id}/reports", s.handleAssignmentReports)
 	mux.HandleFunc("GET /api/files/{id}", s.handleFile)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	return mux
@@ -122,6 +123,21 @@ func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "не удалось прочитать отчёт")
 	default:
 		httpx.WriteJSON(w, http.StatusOK, report)
+	}
+}
+
+// handleAssignmentReports проксирует запрос отчётов по заданию в сервис анализа.
+func (s *Server) handleAssignmentReports(w http.ResponseWriter, r *http.Request) {
+	summary, err := s.service.AssignmentReports(r.Context(), r.PathValue("id"))
+	switch {
+	case errors.Is(err, ErrInvalidRequest):
+		httpx.WriteError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, upstream.ErrUnavailable):
+		httpx.WriteError(w, http.StatusServiceUnavailable, "сервис анализа недоступен")
+	case err != nil:
+		httpx.WriteError(w, http.StatusInternalServerError, "не удалось собрать сводку")
+	default:
+		httpx.WriteJSON(w, http.StatusOK, summary)
 	}
 }
 

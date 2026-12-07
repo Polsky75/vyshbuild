@@ -30,6 +30,7 @@ type FileSource interface {
 type ReportRepository interface {
 	Save(report model.BuildReport) error
 	Get(id string) (model.BuildReport, bool)
+	ListByAssignment(assignmentID string) []model.BuildReport
 }
 
 // Analyzer проверяет сдачу правилами и сохраняет отчёт.
@@ -116,6 +117,11 @@ func (a *Analyzer) Report(id string) (model.BuildReport, error) {
 		return model.BuildReport{}, ErrReportNotFound
 	}
 	return report, nil
+}
+
+// Reports возвращает отчёты по заданию.
+func (a *Analyzer) Reports(assignmentID string) []model.BuildReport {
+	return a.reports.ListByAssignment(assignmentID)
 }
 
 // validate проверяет обязательные поля запроса.

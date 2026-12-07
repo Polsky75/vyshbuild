@@ -38,3 +38,18 @@ func (m *MemoryReports) Get(id string) (model.BuildReport, bool) {
 	report, ok := m.byID[id]
 	return report, ok
 }
+
+// ListByAssignment возвращает отчёты по соответствующему заданию.
+func (m *MemoryReports) ListByAssignment(assignmentID string) []model.BuildReport {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	reports := make([]model.BuildReport, 0)
+	for _, id := range m.order {
+		report, ok := m.byID[id]
+		if ok && report.AssignmentID == assignmentID {
+			reports = append(reports, report)
+		}
+	}
+	return reports
+}
