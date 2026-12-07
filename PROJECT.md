@@ -44,7 +44,8 @@ go run ./cmd/gateway -addr :8080 \
 go test ./...
 go vet ./...
 
-curl -F student=ivanov -F assignment_id=hw-1 -F file=@main.go \
+printf 'package main\n\nfunc main() {}\n' > /tmp/main.go
+curl -F student=ivanov -F assignment_id=hw-1 -F file=@/tmp/main.go \
      http://localhost:8080/api/submissions
 ```
 

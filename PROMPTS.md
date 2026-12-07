@@ -37,3 +37,23 @@
 > Сверь код с принципами SOLID. Проверь его на лишние конструкции. Исправь обнаруженные дефекты
 
 **Сделано:** код сверен с SOLID и вычищен. Удалены мёртвые `Service.findByID` и `httpx.ErrTooLarge`, неиспользуемое поле `order` в реестре сдач. Генератор номеров вынесен в `internal/id` вместо трёх копий. `Store.Fetch/Open/meta` сведены к общему `get`. `files.Server` зависит только от `Service` (добавлен `Service.Open`), скачивание и метаданные используют общий `open`. `handleHealth` заменён на `httpx.Health`, запас multipart — на `httpx.MultipartOverhead`. Валидация запроса на анализ стала детерминированной, шлюз нормализует `nil`-список отчётов в `[]`. `gofmt`, `go vet`, `go test ./...` и `go test -race` зелёные, покрытие `internal/` — 76.5 %.
+
+## 2026-12-07 19:48 — Пропиши в README, как запустить программу
+
+> Пропиши в README, как запустить программу
+
+**Сделано:** в [README.md](README.md) добавлен раздел «Запуск»: требования, запуск в Docker Compose (`docker compose up --build`, проверка `/healthz`, пример сдачи, логи и остановка) и локальный запуск трёх процессов с флагами; отдельные разделы про тесты и покрытие, ссылки на документацию.
+
+## 2026-12-07 20:06 — Почини таблицу в readme - она не отформатирована
+
+> Почини таблицу в readme - она не отформатирована
+
+**Сделано:** таблицы в [README.md](README.md) выровнены по колонкам: ширина ячеек совпадает, разделители подогнаны под содержимое. Разметка проверена рендером — обе таблицы собираются в корректный HTML.
+
+## 2026-12-07 20:15 — polsky@MacBook-Air-Igor-2 vyshbuild % curl -F student=ivanov \
+
+> polsky@MacBook-Air-Igor-2 vyshbuild % curl -F student=ivanov \
+>      -F assignment_id=hw-1 \
+>      -F file=@main.go \
+>      http://localhost:8080/api/submissions
+> curl: (26) Failed to open/read local data from file/application

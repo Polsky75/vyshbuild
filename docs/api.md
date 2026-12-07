@@ -8,9 +8,11 @@
 Принимает сдачу: поля формы `student`, `assignment_id`, файл `file`.
 
 ```sh
+printf 'package main\n\nfunc main() {}\n' > /tmp/main.go
+
 curl -F student=ivanov \
      -F assignment_id=hw-1 \
-     -F file=@main.go \
+     -F file=@/tmp/main.go \
      http://localhost:8080/api/submissions
 ```
 
