@@ -44,8 +44,7 @@ go run ./cmd/gateway -addr :8080 \
 go test ./...
 go vet ./...
 
-printf 'package main\n\nfunc main() {}\n' > /tmp/main.go
-curl -F student=ivanov -F assignment_id=hw-1 -F file=@/tmp/main.go \
+curl -F student=ivanov -F assignment_id=hw-1 -F file=@examples/main.go \
      http://localhost:8080/api/submissions
 ```
 
@@ -62,6 +61,7 @@ internal/
   files/      хранилище артефактов и HTTP сервиса хранения
   builds/     правила проверки, анализатор, отчёты, HTTP сервиса анализа
   gateway/    сценарий сдачи и HTTP шлюза
+  card/       HTML-карточка отчёта
   clients/    HTTP-клиенты к store и analyze
   upstream/   общие ошибки взаимодействия сервисов
   id/         генератор номеров объектов
@@ -88,9 +88,10 @@ docs/         архитектура, API, правила проверки, за
 - [x] обработка отказов: `503` для хранения, `502` для анализа
 - [x] Dockerfile и `docker-compose.yml`
 - [x] Postman-коллекция
+- [x] HTML-карточка отчёта
 - [ ] **аналитика по заданию** — задание пользователю, см. [docs/next-steps.md](docs/next-steps.md)
 - [ ] **README** — пользователь пишет сам, см. [docs/next-steps.md](docs/next-steps.md)
-- [ ] идеи на развитие: повторные сдачи, правила под язык, S3, визуализация
+- [ ] идеи на развитие: повторные сдачи, правила под язык, S3
 
 ## История изменений
 

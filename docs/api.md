@@ -8,11 +8,9 @@
 Принимает сдачу: поля формы `student`, `assignment_id`, файл `file`.
 
 ```sh
-printf 'package main\n\nfunc main() {}\n' > /tmp/main.go
-
 curl -F student=ivanov \
      -F assignment_id=hw-1 \
-     -F file=@/tmp/main.go \
+     -F file=@examples/main.go \
      http://localhost:8080/api/submissions
 ```
 
@@ -78,6 +76,18 @@ curl http://localhost:8080/api/submissions/a96180fa01a31c95cf95d6fb89c26240
 ```sh
 curl http://localhost:8080/api/reports/ba6c75923c025f40e0b9f9e8db3655b6
 ```
+
+## GET /api/reports/{id}/card
+
+Отдаёт HTML-карточку отчёта: статус, оценку, проверки и данные файла.
+
+```sh
+curl -s localhost:8080/api/reports/<id>/card > card.html
+open card.html
+```
+
+При ошибке приходит JSON: `404` — отчёта нет, `503` — сервис анализа
+недоступен.
 
 ## GET /api/files/{id}
 

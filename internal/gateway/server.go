@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/Polsky75/vyshbuild/internal/card"
 	"github.com/Polsky75/vyshbuild/internal/httpx"
 	"github.com/Polsky75/vyshbuild/internal/model"
 	"github.com/Polsky75/vyshbuild/internal/upstream"
@@ -27,6 +28,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/submissions", s.handleSubmit)
 	mux.HandleFunc("GET /api/submissions/{id}", s.handleSubmission)
 	mux.HandleFunc("GET /api/reports/{id}", s.handleReport)
+	mux.HandleFunc("GET /api/reports/{id}/card", s.handleReportCard)
 	mux.HandleFunc("GET /api/assignments/{id}/reports", s.handleAssignmentReports)
 	mux.HandleFunc("GET /api/files/{id}", s.handleFile)
 	mux.HandleFunc("GET /healthz", httpx.Health)
@@ -137,6 +139,28 @@ func (s *Server) handleAssignmentReports(w http.ResponseWriter, r *http.Request)
 		httpx.WriteError(w, http.StatusInternalServerError, "не удалось собрать сводку")
 	default:
 		httpx.WriteJSON(w, http.StatusOK, summary)
+	}
+}
+
+// handleReportCard рисует HTML-карточку отчёта.
+func (s *Server) handleReportCard(w http.ResponseWriter, r *http.Request) {
+	report, err := s.service.Report(r.Context(), r.PathValue("id"))
+	switch {
+	case errors.Is(err, upstream.ErrNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "отчёт не найден")
+		return
+	case errors.Is(err, upstream.ErrUnavailable):
+		httpx.WriteError(w, http.StatusServiceUnavailable, "сервис анализа недоступен")
+		return
+	case err != nil:
+		httpx.WriteError(w, http.StatusInternalServerError, "не удалось прочитать отчёт")
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if err := card.Write(w, report); err != nil {
+		return
 	}
 }
 

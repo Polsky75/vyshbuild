@@ -1,13 +1,17 @@
 {
   "info": {
     "name": "ВышBuild API",
-    "description": "Сдача работы, чтение отчёта и скачивание артефакта через API Gateway.",
+    "description": "Сдача работы, чтение отчёта, сводка по заданию и скачивание артефакта. Запускайте запросы по порядку: «Сдать работу» сам заполнит переменные submissionId, reportId и fileId.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": "hw-1"
     },
     {
       "key": "submissionId",
@@ -25,69 +29,239 @@
   "item": [
     {
       "name": "Проверка живости",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('сервис жив', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/healthz",
-          "host": ["{{baseUrl}}"],
-          "path": ["healthz"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "healthz"
+          ]
         }
       }
     },
     {
       "name": "Сдать работу",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "",
+              "pm.test('сдача принята', () => {",
+              "    pm.response.to.have.status(201);",
+              "    pm.expect(body.report.status).to.be.oneOf(['passed', 'failed']);",
+              "});",
+              "",
+              "pm.collectionVariables.set('submissionId', body.submission.id);",
+              "pm.collectionVariables.set('reportId', body.report.id);",
+              "pm.collectionVariables.set('fileId', body.submission.artifact.id);"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [],
         "body": {
           "mode": "formdata",
           "formdata": [
-            {"key": "student", "value": "ivanov", "type": "text"},
-            {"key": "assignment_id", "value": "hw-1", "type": "text"},
-            {"key": "file", "type": "file", "src": "main.go"}
+            {
+              "key": "student",
+              "value": "ivanov",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/main.go"
+            }
           ]
         },
         "url": {
           "raw": "{{baseUrl}}/api/submissions",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "submissions"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "submissions"
+          ]
         }
       }
     },
     {
       "name": "Прочитать сдачу",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('сдача найдена', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/submissions/{{submissionId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "submissions", "{{submissionId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "submissions",
+            "{{submissionId}}"
+          ]
         }
       }
     },
     {
       "name": "Прочитать отчёт",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('отчёт найден', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/reports/{{reportId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "reports", "{{reportId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reports",
+            "{{reportId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Карточка билда",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('карточка отрисована', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+              "    pm.expect(pm.response.text()).to.include('<html');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/reports/{{reportId}}/card",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reports",
+            "{{reportId}}",
+            "card"
+          ]
         }
       }
     },
     {
       "name": "Скачать артефакт",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('файл отдан', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/files/{{fileId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "files", "{{fileId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "files",
+            "{{fileId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Сводка по заданию",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('сводка собрана', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json()).to.have.property('total');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/assignments/{{assignmentId}}/reports",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assignments",
+            "{{assignmentId}}",
+            "reports"
+          ]
         }
       }
     }

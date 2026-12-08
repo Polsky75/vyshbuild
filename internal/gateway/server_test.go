@@ -2,6 +2,7 @@ package gateway_test
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -89,5 +90,55 @@ func TestAssignmentReportsEndpointWhenAnalysisDown(t *testing.T) {
 	}
 	if !strings.Contains(payload.Error, "недоступен") {
 		t.Errorf("текст ошибки = %q", payload.Error)
+	}
+}
+
+func TestReportCardEndpoint(t *testing.T) {
+	builder := &fakeBuilder{report: model.BuildReport{
+		ID:      "r1",
+		Student: "Иван Иванов",
+		Status:  model.BuildPassed,
+		Score:   1,
+		Checks: []model.Check{
+			{Name: "entry-point", Status: model.CheckPassed, Details: "точка входа в main.go"},
+		},
+	}}
+	server := newGatewayServer(t, builder)
+
+	response, err := http.Get(server.URL + "/api/reports/r1/card")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("статус = %d, ожидался 200", response.StatusCode)
+	}
+	if contentType := response.Header.Get("Content-Type"); !strings.Contains(contentType, "text/html") {
+		t.Errorf("Content-Type = %q, ожидался text/html", contentType)
+	}
+
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatalf("прочитать тело: %v", err)
+	}
+	for _, want := range []string{"Иван Иванов", "Собран", "entry-point"} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("на карточке нет %q", want)
+		}
+	}
+}
+
+func TestReportCardWhenAnalysisDown(t *testing.T) {
+	server := newGatewayServer(t, &fakeBuilder{err: upstream.ErrUnavailable})
+
+	response, err := http.Get(server.URL + "/api/reports/r1/card")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("статус = %d, ожидался 503", response.StatusCode)
 	}
 }

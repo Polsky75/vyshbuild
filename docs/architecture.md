@@ -67,6 +67,7 @@ internal/httpx     JSON-ответы, ошибки, запуск сервера
 internal/files     хранилище артефактов и HTTP сервиса хранения
 internal/builds    правила проверки, анализатор, отчёты, HTTP сервиса анализа
 internal/gateway   оркестрация сценария и HTTP шлюза
+internal/card      HTML-карточка отчёта
 internal/clients   HTTP-клиенты к store и analyze
 internal/upstream  общие ошибки взаимодействия сервисов
 internal/id        генератор номеров объектов
@@ -80,5 +81,6 @@ cmd/store, cmd/analyze, cmd/gateway   точки сборки
 - **Правила под язык.** `Analyzer` получает срез правил; можно выбирать набор
   по расширению файла.
 - **S3.** Реализуйте `files.Repository` и подключите в `cmd/store`.
-- **Визуализация.** Отчёт — обычный JSON. Отдельный клиент или HTML-шаблон
-  читает `GET /api/reports/{id}` и не трогает сервисы.
+- **Визуализация.** Уже есть: `internal/card` рисует HTML-карточку по
+  `GET /api/reports/{id}/card`. Другой вид — правка шаблона, сервисы не
+  меняются.

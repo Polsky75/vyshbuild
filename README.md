@@ -38,8 +38,7 @@ curl -s http://localhost:8080/healthz
 Сдача работы:
 
 ```sh
-printf 'package main\n\nfunc main() {}\n' > /tmp/main.go
-curl -F student=ivanov -F assignment_id=hw-1 -F file=@/tmp/main.go \
+curl -F student=ivanov -F assignment_id=hw-1 -F file=@examples/main.go \
      http://localhost:8080/api/submissions
 ```
 
@@ -107,6 +106,43 @@ go vet ./...
 ```sh
 go test -coverpkg=./internal/... -cover ./internal/...
 ```
+
+## Postman
+
+Коллекция лежит в `postman/vyshbuild.postman_collection.json` и покрывает все
+ключевые запросы, включая сводку по заданию.
+
+1. Postman → **Import** → **File** → выбрать `postman/vyshbuild.postman_collection.json`.
+2. Открыть переменные коллекции (вкладка **Variables**) и проверить `baseUrl`:
+   `http://localhost:8080`.
+3. Запустить **Сдать работу**. Запрос сам заполнит `submissionId`, `reportId`
+   и `fileId` из ответа — остальные запросы сразу готовы к запуску.
+4. Файл для сдачи — `examples/main.go`, он лежит в репозитории.
+
+Вся коллекция проходится одним нажатием: **Run** (Collection Runner) —
+запросы выполняются по порядку, от проверки живости до сводки.
+
+Если Postman пишет `ENOENT … /Users/<вы>/Postman/files/examples/main.go`, он
+ищет файл в своей рабочей папке. Выберите файл вручную в строке `file` или
+скопируйте `examples/main.go` в `~/Postman/files/examples/`.
+
+То же из терминала через newman:
+
+```sh
+npx newman run postman/vyshbuild.postman_collection.json --working-dir .
+```
+
+## Карточка билда
+
+Отчёт открывается как HTML-страница:
+
+```text
+http://localhost:8080/api/reports/<номер отчёта>/card
+```
+
+На карточке статус (зелёное «Собран» или красное «Не собран»), процент,
+список проверок и данные файла. Номер отчёта — поле `report.id` в ответе на
+сдачу; в Postman он попадает в переменную `reportId` автоматически.
 
 ## Документация
 

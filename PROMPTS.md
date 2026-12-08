@@ -57,3 +57,19 @@
 >      -F file=@main.go \
 >      http://localhost:8080/api/submissions
 > curl: (26) Failed to open/read local data from file/application
+
+## 2026-12-07 20:32 — По условиям задачи необходима Postman-коллекция и/или Swagger, покр…
+
+> По условиям задачи необходима Postman-коллекция и/или Swagger, покрывающая API. Как этим воспользоваться?
+
+**Сделано:** Postman-коллекция доведена до состояния «покрывает API»: добавлен запрос сводки по заданию, переменная `assignmentId`, автосохранение `submissionId`/`reportId`/`fileId` из ответа на сдачу и проверки статусов. Добавлен образец сдачи `examples/main.go`, на который ссылаются коллекция и примеры в README, `PROJECT.md`, `docs/api.md`. Коллекция прогнана newman: 6 запросов, 6 проверок, 0 ошибок. В README добавлен раздел «Postman».
+
+## 2026-12-08 00:39 — ENOENT: no such file or directory, stat '/Users/polsky/Postman/file…
+
+> ENOENT: no such file or directory, stat '/Users/polsky/Postman/files/examples/main.go'
+
+## 2026-12-08 00:44 — Реализуй простую визуализацию отчёта через карточку билда
+
+> Реализуй простую визуализацию отчёта через карточку билда
+
+**Сделано:** добавлена HTML-карточка отчёта: пакет `internal/card` (шаблон `html/template`, экранирование данных), маршрут `GET /api/reports/{id}/card` в шлюзе. Карточка показывает статус «Собран»/«Не собран», процент, таблицу проверок и данные файла. Тесты: рендер passed/failed, экранирование имени студента, HTTP-эндпоинт и отказ анализа. Postman-коллекция дополнена запросом карточки (7 запросов, прогнаны newman — 0 ошибок). Обновлены README, `docs/api.md`, `docs/architecture.md`, `PROJECT.md`.
