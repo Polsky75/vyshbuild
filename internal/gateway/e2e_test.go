@@ -54,7 +54,7 @@ func newStack(t *testing.T, analyzeURL string) *testStack {
 	if err != nil {
 		t.Fatalf("NewLocalRepository: %v", err)
 	}
-	storeServer := httptest.NewServer(files.NewServer(files.NewService(repository, 1<<20)).Handler())
+	storeServer := httptest.NewServer(files.NewServer(files.NewService(repository, 1<<20, 100<<20)).Handler())
 	t.Cleanup(storeServer.Close)
 
 	if analyzeURL == "" {

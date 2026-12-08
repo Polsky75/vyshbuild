@@ -31,12 +31,16 @@ func uploadForm(t *testing.T, name string, content []byte) (*bytes.Buffer, strin
 }
 
 func newServer(t *testing.T, limit int64) *httptest.Server {
+	return newServerWithTotal(t, limit, 100<<20)
+}
+
+func newServerWithTotal(t *testing.T, limit, total int64) *httptest.Server {
 	t.Helper()
 	repository, err := files.NewLocalRepository(t.TempDir())
 	if err != nil {
 		t.Fatalf("NewLocalRepository: %v", err)
 	}
-	service := files.NewService(repository, limit)
+	service := files.NewService(repository, limit, total)
 	server := httptest.NewServer(files.NewServer(service).Handler())
 	t.Cleanup(server.Close)
 	return server
@@ -121,5 +125,29 @@ func TestUploadTooLargeFile(t *testing.T) {
 
 	if response.StatusCode != http.StatusRequestEntityTooLarge {
 		t.Errorf("статус = %d, ожидался 413", response.StatusCode)
+	}
+}
+
+func TestUploadWhenStorageFull(t *testing.T) {
+	server := newServerWithTotal(t, 1<<20, 10)
+
+	first, contentType := uploadForm(t, "a.go", []byte("12345"))
+	response, err := http.Post(server.URL+"/files", contentType, first)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusCreated {
+		t.Fatalf("первый файл: статус %d", response.StatusCode)
+	}
+
+	second, contentType := uploadForm(t, "b.go", []byte("123456"))
+	response, err = http.Post(server.URL+"/files", contentType, second)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusInsufficientStorage {
+		t.Errorf("статус = %d, ожидался 507", response.StatusCode)
 	}
 }

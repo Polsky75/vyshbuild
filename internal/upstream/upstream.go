@@ -11,3 +11,6 @@ var ErrNotFound = errors.New("объект не найден")
 
 // ErrRejected — сервис отклонил запрос из-за данных.
 var ErrRejected = errors.New("сервис отклонил запрос")
+
+// ErrStorageFull — в сервисе хранения кончилось место.
+var ErrStorageFull = errors.New("хранилище заполнено")

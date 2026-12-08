@@ -157,3 +157,30 @@ func TestSubmitTooLargeFileReturns413(t *testing.T) {
 		t.Errorf("статус = %d, ожидался 413", response.StatusCode)
 	}
 }
+
+func TestSubmitWhenStorageFull(t *testing.T) {
+	service := newService(&fakeStore{err: upstream.ErrStorageFull}, &fakeBuilder{})
+	server := httptest.NewServer(gateway.NewServer(service).Handler())
+	t.Cleanup(server.Close)
+
+	body, contentType := submitForm(t, "ivanov", "hw-1", "main.go", []byte("package main\n"))
+	response, err := http.Post(server.URL+"/api/submissions", contentType, body)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusInsufficientStorage {
+		t.Errorf("статус = %d, ожидался 507", response.StatusCode)
+	}
+
+	var payload struct {
+		Error string `json:"error"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
+		t.Fatalf("разобрать ответ: %v", err)
+	}
+	if !strings.Contains(payload.Error, "хранилище") {
+		t.Errorf("текст ошибки = %q", payload.Error)
+	}
+}

@@ -82,3 +82,14 @@ func TestCheckReturnsFirstError(t *testing.T) {
 		t.Errorf("Check(nil, корректный адрес) = %v", err)
 	}
 }
+
+func TestTotalMB(t *testing.T) {
+	if err := config.TotalMB(100); err != nil {
+		t.Errorf("TotalMB(100) = %v", err)
+	}
+	for _, value := range []int64{0, -1} {
+		if err := config.TotalMB(value); err == nil {
+			t.Errorf("TotalMB(%d) прошёл, ожидалась ошибка", value)
+		}
+	}
+}

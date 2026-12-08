@@ -89,6 +89,8 @@ func (s *Server) writeSubmitError(w http.ResponseWriter, submission model.Submis
 		httpx.WriteError(w, http.StatusUnprocessableEntity, "файл пустой")
 	case errors.Is(err, ErrTooLarge):
 		httpx.WriteError(w, http.StatusRequestEntityTooLarge, "файл больше разрешённого размера")
+	case errors.Is(err, upstream.ErrStorageFull):
+		httpx.WriteError(w, http.StatusInsufficientStorage, "хранилище заполнено, попробуйте позже")
 	case errors.Is(err, upstream.ErrRejected):
 		httpx.WriteError(w, http.StatusBadRequest, "сервис хранения отклонил файл: "+err.Error())
 	case errors.Is(err, upstream.ErrUnavailable):

@@ -234,3 +234,14 @@ func TestAssignmentReportsNormalizesNilList(t *testing.T) {
 		t.Error("Reports = nil, ожидался пустой срез")
 	}
 }
+
+func TestSubmitReportsStorageFull(t *testing.T) {
+	service := newService(&fakeStore{err: upstream.ErrStorageFull}, &fakeBuilder{})
+
+	_, _, err := service.Submit(
+		context.Background(), "ivanov", "hw-1", "main.go", []byte("package main\n"),
+	)
+	if !errors.Is(err, upstream.ErrStorageFull) {
+		t.Errorf("ошибка = %v, ожидался upstream.ErrStorageFull", err)
+	}
+}

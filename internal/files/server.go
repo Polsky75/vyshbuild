@@ -64,6 +64,9 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrEmptyFile):
 		httpx.WriteError(w, http.StatusUnprocessableEntity, "файл пустой")
 		return
+	case errors.Is(err, ErrStorageFull):
+		httpx.WriteError(w, http.StatusInsufficientStorage, "хранилище заполнено")
+		return
 	case err != nil:
 		httpx.WriteError(w, http.StatusInternalServerError, "не удалось сохранить файл")
 		return

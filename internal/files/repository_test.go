@@ -17,7 +17,7 @@ func newService(t *testing.T, limit int64) (*files.Service, *files.LocalReposito
 	if err != nil {
 		t.Fatalf("NewLocalRepository: %v", err)
 	}
-	return files.NewService(repository, limit), repository
+	return files.NewService(repository, limit, 100<<20), repository
 }
 
 func TestSaveAndOpen(t *testing.T) {
@@ -89,5 +89,39 @@ func TestOpenRejectsUnsafeID(t *testing.T) {
 	_, _, err := repository.Open(context.Background(), "../../etc/passwd")
 	if !errors.Is(err, files.ErrNotFound) {
 		t.Errorf("ошибка = %v, ожидался ErrNotFound", err)
+	}
+}
+
+func TestTotalSizeCountsSavedFiles(t *testing.T) {
+	service, repository := newService(t, 1<<20)
+
+	if _, err := service.Save(context.Background(), "a.go", bytes.NewReader([]byte("12345")), ""); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if _, err := service.Save(context.Background(), "b.go", bytes.NewReader([]byte("123")), ""); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	total, err := repository.TotalSize(context.Background())
+	if err != nil {
+		t.Fatalf("TotalSize: %v", err)
+	}
+	if total != 8 {
+		t.Errorf("TotalSize = %d, ожидалось 8", total)
+	}
+}
+
+func TestSaveRejectsWhenStorageFull(t *testing.T) {
+	repository, err := files.NewLocalRepository(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewLocalRepository: %v", err)
+	}
+	service := files.NewService(repository, 1<<20, 10)
+
+	if _, err := service.Save(context.Background(), "a.go", strings.NewReader("12345"), ""); err != nil {
+		t.Fatalf("первый файл: %v", err)
+	}
+	if _, err := service.Save(context.Background(), "b.go", strings.NewReader("123456"), ""); !errors.Is(err, files.ErrStorageFull) {
+		t.Errorf("ошибка = %v, ожидался ErrStorageFull", err)
 	}
 }

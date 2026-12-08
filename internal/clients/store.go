@@ -152,6 +152,8 @@ func responseError(service string, response *http.Response) error {
 	}
 
 	switch {
+	case response.StatusCode == http.StatusInsufficientStorage:
+		return fmt.Errorf("%w: %s: %s", upstream.ErrStorageFull, service, message)
 	case response.StatusCode == http.StatusNotFound:
 		return fmt.Errorf("%w: %s: %s", upstream.ErrNotFound, service, message)
 	case response.StatusCode >= 400 && response.StatusCode < 500:

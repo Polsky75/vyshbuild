@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/Polsky75/vyshbuild/internal/id"
@@ -27,6 +29,8 @@ var (
 	ErrEmptyFile = errors.New("файл пустой")
 	// ErrTooLarge — файл больше разрешённого размера.
 	ErrTooLarge = errors.New("файл слишком большой")
+	// ErrStorageFull — общий размер хранилища достиг предела.
+	ErrStorageFull = errors.New("хранилище заполнено")
 )
 
 // Repository хранит артефакты.
@@ -35,6 +39,7 @@ var (
 type Repository interface {
 	Save(ctx context.Context, artifact model.Artifact, content io.Reader) error
 	Open(ctx context.Context, id string) (model.Artifact, io.ReadCloser, error)
+	TotalSize(ctx context.Context) (int64, error)
 }
 
 // LocalRepository хранит файлы в каталоге: <id>.bin и <id>.json.
@@ -112,6 +117,27 @@ func (r *LocalRepository) Open(ctx context.Context, id string) (model.Artifact, 
 	return artifact, file, nil
 }
 
+// TotalSize возвращает суммарный размер сохранённых файлов.
+func (r *LocalRepository) TotalSize(ctx context.Context) (int64, error) {
+	entries, err := os.ReadDir(r.dir)
+	if err != nil {
+		return 0, fmt.Errorf("прочитать каталог: %w", err)
+	}
+
+	var total int64
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".bin") {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return 0, fmt.Errorf("размер файла %s: %w", entry.Name(), err)
+		}
+		total += info.Size()
+	}
+	return total, nil
+}
+
 func (r *LocalRepository) binPath(id string) string {
 	return filepath.Join(r.dir, id+".bin")
 }
@@ -129,19 +155,23 @@ func validID(id string) bool {
 
 // Service принимает файлы и готовит артефакты.
 type Service struct {
-	repo  Repository
-	limit int64
-	now   func() time.Time
-	ids   func() string
+	repo       Repository
+	limit      int64
+	totalLimit int64
+	now        func() time.Time
+	ids        func() string
+
+	mu sync.Mutex
 }
 
-// NewService создаёт сервис с ограничением размера файла.
-func NewService(repo Repository, limit int64) *Service {
+// NewService создаёт сервис с ограничением размера файла и хранилища.
+func NewService(repo Repository, limit, totalLimit int64) *Service {
 	return &Service{
-		repo:  repo,
-		limit: limit,
-		now:   time.Now,
-		ids:   id.New,
+		repo:       repo,
+		limit:      limit,
+		totalLimit: totalLimit,
+		now:        time.Now,
+		ids:        id.New,
 	}
 }
 
@@ -161,6 +191,19 @@ func (s *Service) Save(ctx context.Context, name string, content io.Reader, cont
 	}
 	if len(data) == 0 {
 		return model.Artifact{}, ErrEmptyFile
+	}
+
+	if s.totalLimit > 0 {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		total, err := s.repo.TotalSize(ctx)
+		if err != nil {
+			return model.Artifact{}, err
+		}
+		if total+int64(len(data)) > s.totalLimit {
+			return model.Artifact{}, ErrStorageFull
+		}
 	}
 
 	artifact := model.Artifact{

@@ -44,6 +44,14 @@ func LimitMB(value int64) error {
 	return nil
 }
 
+// TotalMB проверяет общий предел хранилища.
+func TotalMB(value int64) error {
+	if value <= 0 {
+		return fmt.Errorf("общий предел хранилища должен быть больше нуля, получено %d", value)
+	}
+	return nil
+}
+
 // Timeout проверяет таймаут вызовов между сервисами.
 func Timeout(value time.Duration) error {
 	if value <= 0 {
