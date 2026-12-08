@@ -4,11 +4,13 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/Polsky75/vyshbuild/internal/config"
 	"github.com/Polsky75/vyshbuild/internal/files"
 	"github.com/Polsky75/vyshbuild/internal/httpx"
 )
@@ -18,6 +20,14 @@ func main() {
 	dir := flag.String("data", "./data", "каталог хранения файлов")
 	limitMB := flag.Int64("limit-mb", 20, "предел размера файла в мегабайтах")
 	flag.Parse()
+
+	if err := config.Check(
+		config.Addr(*addr),
+		config.LimitMB(*limitMB),
+	); err != nil {
+		fmt.Fprintf(os.Stderr, "конфигурация: %v\n", err)
+		os.Exit(2)
+	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 

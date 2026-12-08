@@ -63,6 +63,7 @@ internal/
   gateway/    сценарий сдачи и HTTP шлюза
   card/       HTML-карточка отчёта
   clients/    HTTP-клиенты к store и analyze
+  config/     проверка флагов при старте
   upstream/   общие ошибки взаимодействия сервисов
   id/         генератор номеров объектов
 deploy/       Dockerfile для трёх сервисов
