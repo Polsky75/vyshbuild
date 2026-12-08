@@ -35,6 +35,11 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	limit := s.service.Limit()
 	r.Body = http.MaxBytesReader(w, r.Body, limit+httpx.MultipartOverhead)
 	if err := r.ParseMultipartForm(limit + httpx.MultipartOverhead); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			httpx.WriteError(w, http.StatusRequestEntityTooLarge, "файл больше разрешённого размера")
+			return
+		}
 		httpx.WriteError(w, http.StatusBadRequest, "не удалось разобрать форму: "+err.Error())
 		return
 	}

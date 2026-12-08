@@ -108,3 +108,18 @@ func TestDownloadUnknownFile(t *testing.T) {
 func decodeJSON(reader io.Reader, value any) error {
 	return json.NewDecoder(reader).Decode(value)
 }
+
+func TestUploadTooLargeFile(t *testing.T) {
+	server := newServer(t, 1<<20)
+
+	body, contentType := uploadForm(t, "big.bin", make([]byte, 3<<20))
+	response, err := http.Post(server.URL+"/files", contentType, body)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Errorf("статус = %d, ожидался 413", response.StatusCode)
+	}
+}

@@ -142,3 +142,18 @@ func TestReportCardWhenAnalysisDown(t *testing.T) {
 		t.Errorf("статус = %d, ожидался 503", response.StatusCode)
 	}
 }
+
+func TestSubmitTooLargeFileReturns413(t *testing.T) {
+	server := newGatewayServer(t, &fakeBuilder{})
+
+	body, contentType := submitForm(t, "ivanov", "hw-1", "big.bin", make([]byte, 3<<20))
+	response, err := http.Post(server.URL+"/api/submissions", contentType, body)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Errorf("статус = %d, ожидался 413", response.StatusCode)
+	}
+}
